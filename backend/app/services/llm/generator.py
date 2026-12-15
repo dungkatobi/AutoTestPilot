@@ -15,7 +15,10 @@ from app.models.schemas import (
     TestStatus,
     TestType,
 )
-from app.services.automation.playwright_generator import format_playwright_spec
+from app.services.automation.playwright_generator import (
+    describe_test_case_step,
+    format_playwright_spec,
+)
 from app.services.llm.base import BaseLLMClient, LLMError
 from app.services.llm.gemini_client import GeminiClient
 from app.services.llm.openai_client import OpenAIClient
@@ -206,7 +209,9 @@ async def generate_playwright_code(
             f"Test Case Title: {test_case.title}\n"
             f"Type: {test_case.test_type}\n"
             f"Preconditions: {test_case.preconditions or 'None'}\n"
-            f"Steps:\n" + "\n".join(f"- {s}" for s in test_case.steps) + "\n"
+            f"Steps:\n" + "\n".join(
+                f"- {describe_test_case_step(step)}" for step in test_case.steps
+            ) + "\n"
             f"Expected Result: {test_case.expected_result}"
         )
     else:

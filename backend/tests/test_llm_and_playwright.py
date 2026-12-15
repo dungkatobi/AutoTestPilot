@@ -281,7 +281,14 @@ def test_playwright_templates_and_formatting():
         user_id=DEV_USER_ID,
         title="Login test",
         test_type="ui",
-        steps=["Go to login", "Submit form"],
+        steps=[
+            "Go to login",
+            {
+                "action": "Submit form",
+                "data": "User: test@example.com",
+                "expected": "Dashboard is shown.",
+            },
+        ],
         expected_result="Dashboard shown",
         created_at="2026-01-01T00:00:00Z",
         updated_at="2026-01-01T00:00:00Z",
@@ -289,6 +296,10 @@ def test_playwright_templates_and_formatting():
     ui_code = generate_ui_spec_template(tc, base_url="http://localhost:3000")
     assert "await page.goto(\"http://localhost:3000\")" in ui_code
     assert "test.step(\"Step 1: Go to login\"" in ui_code
+    assert (
+        'test.step("Step 2: Submit form | Data: User: test@example.com | Expected: Dashboard is shown."'
+        in ui_code
+    )
 
     endpoints, _ = parse_api_spec("GET /api/ping - Ping", "manual")
     spec = APISpecResponse(

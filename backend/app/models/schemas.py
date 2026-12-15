@@ -2,7 +2,7 @@
 
 from datetime import datetime
 from typing import Any, Literal, Optional
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 # ---------------------------------------------------------------------------
@@ -167,6 +167,20 @@ TestPriority = Literal["low", "medium", "high", "critical"]
 TestStatus = Literal["draft", "ready", "passed", "failed", "blocked", "deprecated"]
 
 
+class TestCaseStep(BaseModel):
+    step_number: Optional[int] = Field(default=None, ge=1)
+    action: str = Field(..., min_length=1, max_length=4000)
+    expected: str = ""
+    data: str = ""
+
+    @field_validator("action")
+    @classmethod
+    def action_must_not_be_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("Step action must not be blank")
+        return value.strip()
+
+
 class TestCaseBase(BaseModel):
     case_key: Optional[str] = None
     title: str = Field(..., min_length=1, max_length=300)
@@ -175,7 +189,7 @@ class TestCaseBase(BaseModel):
     priority: TestPriority = "medium"
     status: TestStatus = "draft"
     preconditions: Optional[str] = None
-    steps: list[str] = Field(default_factory=list)
+    steps: list[TestCaseStep | str] = Field(default_factory=list)
     expected_result: str = ""
     tags: list[str] = Field(default_factory=list)
 
@@ -194,7 +208,7 @@ class TestCaseUpdate(BaseModel):
     priority: Optional[TestPriority] = None
     status: Optional[TestStatus] = None
     preconditions: Optional[str] = None
-    steps: Optional[list[str]] = None
+    steps: Optional[list[TestCaseStep | str]] = None
     expected_result: Optional[str] = None
     tags: Optional[list[str]] = None
 

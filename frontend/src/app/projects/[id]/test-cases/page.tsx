@@ -19,6 +19,7 @@ import type {
   Project,
   TestCase,
   TestCasePriority,
+  TestCaseStep,
   TestCaseStatus,
   TestCaseType,
 } from "@/lib/types";
@@ -53,8 +54,15 @@ export default function ProjectTestCasesPage() {
   // Create modal
   const [showCreate, setShowCreate] = useState(false);
   const [newTitle, setNewTitle] = useState("");
+  const [newDescription, setNewDescription] = useState("");
+  const [newPreconditions, setNewPreconditions] = useState("");
   const [newType, setNewType] = useState<TestCaseType>("ui");
   const [newPriority, setNewPriority] = useState<TestCasePriority>("medium");
+  const [newStatus, setNewStatus] = useState<TestCaseStatus>("draft");
+  const [newTags, setNewTags] = useState("");
+  const [newSteps, setNewSteps] = useState<TestCaseStep[]>([
+    { action: "", data: "", expected: "" },
+  ]);
   const [newExpected, setNewExpected] = useState("");
 
   const [exporting, setExporting] = useState(false);
@@ -158,13 +166,30 @@ export default function ProjectTestCasesPage() {
       const created = await apiClient.createTestCase({
         project_id: projectId,
         title: newTitle.trim(),
+        description: newDescription.trim(),
+        preconditions: newPreconditions.trim() || null,
         test_type: newType,
         priority: newPriority,
-        expected_result: newExpected.trim() || null,
+        status: newStatus,
+        tags: newTags.split(",").map((tag) => tag.trim()).filter(Boolean),
+        steps: newSteps.map((step, index) => ({
+          step_number: index + 1,
+          action: step.action.trim(),
+          data: step.data?.trim() || "",
+          expected: step.expected?.trim() || "",
+        })),
+        expected_result: newExpected.trim(),
       });
       setCases((prev) => [created, ...prev]);
       setShowCreate(false);
       setNewTitle("");
+      setNewDescription("");
+      setNewPreconditions("");
+      setNewType("ui");
+      setNewPriority("medium");
+      setNewStatus("draft");
+      setNewTags("");
+      setNewSteps([{ action: "", data: "", expected: "" }]);
       setNewExpected("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to create test case");
@@ -273,14 +298,15 @@ export default function ProjectTestCasesPage() {
               <X className="w-4 h-4" />
             </button>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <input
               type="text"
               required
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
-              placeholder="Test case title"
-              className="sm:col-span-1 px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm text-zinc-100"
+              placeholder="Test case title *"
+              aria-label="Test case title"
+              className="px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm text-zinc-100"
             />
             <select
               value={newType}
@@ -304,14 +330,142 @@ export default function ProjectTestCasesPage() {
               <option value="medium">Medium</option>
               <option value="low">Low</option>
             </select>
+            <select
+              value={newStatus}
+              onChange={(e) => setNewStatus(e.target.value as TestCaseStatus)}
+              aria-label="Test case status"
+              className="px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm text-zinc-200"
+            >
+              <option value="draft">Draft</option>
+              <option value="ready">Ready</option>
+              <option value="passed">Passed</option>
+              <option value="failed">Failed</option>
+              <option value="blocked">Blocked</option>
+              <option value="deprecated">Deprecated</option>
+            </select>
           </div>
+          <textarea
+            value={newDescription}
+            onChange={(e) => setNewDescription(e.target.value)}
+            placeholder="Description (optional)"
+            aria-label="Test case description"
+            rows={2}
+            className="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm text-zinc-100"
+          />
+          <textarea
+            value={newPreconditions}
+            onChange={(e) => setNewPreconditions(e.target.value)}
+            placeholder="Preconditions (optional)"
+            aria-label="Test case preconditions"
+            rows={2}
+            className="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm text-zinc-100"
+          />
+          <input
+            type="text"
+            value={newTags}
+            onChange={(e) => setNewTags(e.target.value)}
+            placeholder="Tags, separated by commas (optional)"
+            aria-label="Test case tags"
+            className="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm text-zinc-100"
+          />
           <input
             type="text"
             value={newExpected}
             onChange={(e) => setNewExpected(e.target.value)}
-            placeholder="Expected result"
+            placeholder="Overall expected result (optional)"
+            aria-label="Overall expected result"
             className="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm text-zinc-100"
           />
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-semibold text-zinc-200">Test Steps</h3>
+              <button
+                type="button"
+                onClick={() =>
+                  setNewSteps((steps) => [
+                    ...steps,
+                    { action: "", data: "", expected: "" },
+                  ])
+                }
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-200 cursor-pointer"
+              >
+                <Plus className="w-3 h-3" />
+                Add Step
+              </button>
+            </div>
+            {newSteps.map((step, index) => (
+              <div
+                key={index}
+                className="grid grid-cols-1 sm:grid-cols-[auto_1fr_1fr_1fr_auto] gap-2 items-start rounded-lg border border-zinc-800 bg-zinc-950/60 p-3"
+              >
+                <span className="pt-2 text-xs text-zinc-500">
+                  {index + 1}.
+                </span>
+                <textarea
+                  required
+                  value={step.action}
+                  onChange={(e) =>
+                    setNewSteps((steps) =>
+                      steps.map((item, itemIndex) =>
+                        itemIndex === index
+                          ? { ...item, action: e.target.value }
+                          : item
+                      )
+                    )
+                  }
+                  placeholder="Action *"
+                  aria-label={`Step ${index + 1} action`}
+                  rows={2}
+                  className="w-full px-2.5 py-2 rounded-md bg-zinc-900 border border-zinc-800 text-xs text-zinc-100"
+                />
+                <textarea
+                  value={step.data || ""}
+                  onChange={(e) =>
+                    setNewSteps((steps) =>
+                      steps.map((item, itemIndex) =>
+                        itemIndex === index
+                          ? { ...item, data: e.target.value }
+                          : item
+                      )
+                    )
+                  }
+                  placeholder="Test data (optional)"
+                  aria-label={`Step ${index + 1} test data`}
+                  rows={2}
+                  className="w-full px-2.5 py-2 rounded-md bg-zinc-900 border border-zinc-800 text-xs text-zinc-100"
+                />
+                <textarea
+                  value={step.expected || ""}
+                  onChange={(e) =>
+                    setNewSteps((steps) =>
+                      steps.map((item, itemIndex) =>
+                        itemIndex === index
+                          ? { ...item, expected: e.target.value }
+                          : item
+                      )
+                    )
+                  }
+                  placeholder="Expected result (optional)"
+                  aria-label={`Step ${index + 1} expected result`}
+                  rows={2}
+                  className="w-full px-2.5 py-2 rounded-md bg-zinc-900 border border-zinc-800 text-xs text-zinc-100"
+                />
+                <button
+                  type="button"
+                  disabled={newSteps.length === 1}
+                  onClick={() =>
+                    setNewSteps((steps) =>
+                      steps.filter((_, itemIndex) => itemIndex !== index)
+                    )
+                  }
+                  aria-label={`Remove step ${index + 1}`}
+                  className="p-2 rounded-md text-zinc-400 hover:text-rose-400 hover:bg-zinc-800 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+          </div>
           <div className="flex justify-end gap-2">
             <button
               type="submit"

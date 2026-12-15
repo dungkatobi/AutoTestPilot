@@ -75,7 +75,21 @@ def export_test_cases_to_excel(
     for row_offset, tc in enumerate(test_cases, start=2):
         steps_raw = tc.get("steps") or []
         if isinstance(steps_raw, list):
-            steps_text = "\n".join(f"{i}. {s}" for i, s in enumerate(steps_raw, start=1))
+            formatted_steps = []
+            for i, step in enumerate(steps_raw, start=1):
+                if isinstance(step, dict):
+                    action = str(step.get("action") or "").strip()
+                    details = [action] if action else []
+                    data = str(step.get("data") or "").strip()
+                    expected = str(step.get("expected") or "").strip()
+                    if data:
+                        details.append(f"Data: {data}")
+                    if expected:
+                        details.append(f"Expected: {expected}")
+                    formatted_steps.append(f"{i}. " + "\n   ".join(details))
+                else:
+                    formatted_steps.append(f"{i}. {step}")
+            steps_text = "\n".join(formatted_steps)
         else:
             steps_text = str(steps_raw)
 

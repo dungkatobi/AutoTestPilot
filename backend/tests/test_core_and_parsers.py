@@ -83,6 +83,69 @@ def test_projects_crud(client: TestClient) -> None:
     assert get_res.status_code == 404
 
 
+def test_test_case_creation_accepts_structured_and_legacy_steps(client: TestClient) -> None:
+    project = client.post(
+        "/api/v1/projects",
+        json={"name": "Test Case Project"},
+    ).json()
+
+    structured = client.post(
+        "/api/v1/test-cases",
+        json={
+            "project_id": project["id"],
+            "title": "User can sign in",
+            "description": "Verify the sign-in flow.",
+            "preconditions": "An active user account exists.",
+            "test_type": "ui",
+            "priority": "high",
+            "status": "ready",
+            "tags": ["auth", "smoke"],
+            "expected_result": "",
+            "steps": [
+                {
+                    "step_number": 1,
+                    "action": "Open the sign-in page",
+                    "data": "URL: /login",
+                    "expected": "The sign-in form is visible.",
+                }
+            ],
+        },
+    )
+    assert structured.status_code == 201
+    assert structured.json()["steps"] == [
+        {
+            "step_number": 1,
+            "action": "Open the sign-in page",
+            "expected": "The sign-in form is visible.",
+            "data": "URL: /login",
+        }
+    ]
+    assert structured.json()["preconditions"] == "An active user account exists."
+    assert structured.json()["tags"] == ["auth", "smoke"]
+    assert structured.json()["expected_result"] == ""
+
+    legacy = client.post(
+        "/api/v1/test-cases",
+        json={
+            "project_id": project["id"],
+            "title": "Legacy step format",
+            "steps": ["Open the sign-in page"],
+        },
+    )
+    assert legacy.status_code == 201
+    assert legacy.json()["steps"] == ["Open the sign-in page"]
+
+    invalid = client.post(
+        "/api/v1/test-cases",
+        json={
+            "project_id": project["id"],
+            "title": "Blank step action",
+            "steps": [{"action": "   "}],
+        },
+    )
+    assert invalid.status_code == 422
+
+
 def test_ai_configs_crud_and_default_switching(client: TestClient) -> None:
     res1 = client.post(
         "/api/v1/ai-configs",
@@ -330,7 +393,15 @@ def test_excel_exporter_direct() -> None:
                 "test_type": "api",
                 "priority": "medium",
                 "status": "draft",
-                "steps": ["Send GET /health", "Check 200 OK"],
+                "steps": [
+                    {
+                        "step_number": 1,
+                        "action": "Send GET /health",
+                        "data": "Accept: application/json",
+                        "expected": "Response status is 200",
+                    },
+                    "Check 200 OK",
+                ],
                 "expected_result": "Status is 200",
                 "tags": ["health"],
             }
@@ -339,4 +410,10 @@ def test_excel_exporter_direct() -> None:
     )
     wb = load_workbook(io.BytesIO(xlsx_bytes))
     assert wb["Test Cases"]["B2"].value == "Sample Test"
+    assert wb["Test Cases"]["G2"].value == (
+        "1. Send GET /health\n"
+        "   Data: Accept: application/json\n"
+        "   Expected: Response status is 200\n"
+        "2. Check 200 OK"
+    )
     assert wb["Summary"]["B2"].value == 1

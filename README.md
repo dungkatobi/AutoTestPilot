@@ -38,7 +38,7 @@ Anti-Game-PJ/
 - **Bring Your Own Key (BYOK) AI Providers**: Configure Gemini, OpenAI, or any OpenAI-compatible custom endpoint (`base_url`). API keys are encrypted at rest with Fernet (`ENCRYPTION_KEY`).
 - **Requirements Ingestion**: Upload PDF (`pdfplumber`), DOCX (`python-docx`), or Excel (`pandas`/`openpyxl`) documents, preview extracted text, and generate structured test cases.
 - **API Testing**: Import OpenAPI 3.x / Swagger 2.0 (JSON/YAML) or define manual endpoints, then generate API test cases and Playwright API tests.
-- **Test Case Management & Excel Export**: Filter, inline-edit, update status/priority, and export formatted `.xlsx` test suites.
+- **Test Case Management & Excel Export**: Create detailed manual test cases with descriptions, preconditions, tags, and structured action/data/expected steps; filter, inline-edit, update status/priority, and export formatted `.xlsx` test suites.
 - **Playwright TypeScript Automation**: Generate `@playwright/test` `.spec.ts` files, download them, or run them directly on the backend in an isolated temporary directory with Chromium and capture logs + failure screenshots.
 
 ---

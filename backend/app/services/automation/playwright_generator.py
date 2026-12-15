@@ -4,7 +4,7 @@ import json
 import re
 from typing import Optional
 
-from app.models.schemas import APISpecResponse, EndpointSpec, TestCaseBase
+from app.models.schemas import APISpecResponse, EndpointSpec, TestCaseBase, TestCaseStep
 
 
 def sanitize_file_name(name: str, default: str = "generated") -> str:
@@ -38,6 +38,17 @@ def _escape_ts_string(value: str) -> str:
     return json.dumps(value or "")
 
 
+def describe_test_case_step(step: TestCaseStep | str) -> str:
+    if isinstance(step, str):
+        return step
+    details = [step.action]
+    if step.data:
+        details.append(f"Data: {step.data}")
+    if step.expected:
+        details.append(f"Expected: {step.expected}")
+    return " | ".join(details)
+
+
 def generate_ui_spec_template(
     test_case: TestCaseBase,
     base_url: Optional[str] = None,
@@ -50,10 +61,11 @@ def generate_ui_spec_template(
 
     step_blocks = []
     for idx, step in enumerate(steps, start=1):
-        step_title = _escape_ts_string(f"Step {idx}: {step}")
+        step_description = describe_test_case_step(step)
+        step_title = _escape_ts_string(f"Step {idx}: {step_description}")
         step_blocks.append(
             f"  await test.step({step_title}, async () => {{\n"
-            f"    // TODO: Implement selector actions for: {step}\n"
+            f"    // TODO: Implement selector actions for: {step_description}\n"
             f"    await expect(page.locator('body')).toBeVisible();\n"
             f"  }});"
         )
